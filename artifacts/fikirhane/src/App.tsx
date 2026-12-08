@@ -10,6 +10,8 @@ import BrandDetail from '@/pages/BrandDetail';
 import IdeaDetail from '@/pages/IdeaDetail';
 import SubmitIdea from '@/pages/SubmitIdea';
 import CreateBrand from '@/pages/CreateBrand';
+import Notes from '@/pages/Notes';
+import Updates from '@/pages/Updates';
 import { Navbar } from '@/components/Navbar';
 
 const queryClient = new QueryClient({
@@ -33,6 +35,8 @@ function AppRouter() {
           <Route path="/brands/:id" component={BrandDetail} />
           <Route path="/ideas/:id" component={IdeaDetail} />
           <Route path="/submit" component={SubmitIdea} />
+          <Route path="/notes" component={Notes} />
+          <Route path="/updates" component={Updates} />
           <Route component={NotFound} />
         </Switch>
       </main>
@@ -44,7 +48,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\\/$/, '')}>
           <AppRouter />
         </WouterRouter>
         <Toaster />
