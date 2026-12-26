@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
-import { Radio, Plus, Pencil, Trash2, X, Search, CalendarDays } from "lucide-react";
+import { Radio, Plus, X, Search, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,9 +22,8 @@ function formatDate(timestamp: number) {
 }
 
 export default function Updates() {
-  const { items: updates, isAdmin, loading, login, logout, saveItems, error } = usePublicContent<UpdateEntry>("updates");
+  const { items: updates, loading, addItem, error } = usePublicContent<UpdateEntry>("updates");
   const [query, setQuery] = useState("");
-  const [password, setPassword] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -43,44 +42,16 @@ export default function Updates() {
     setBody("");
   };
 
-  const startEdit = (entry: UpdateEntry) => {
-    setEditingId(entry.id);
-    setTitle(entry.title);
-    setBody(entry.body);
-  };
-
   const closeEditor = () => {
     setEditingId(null);
     setTitle("");
     setBody("");
   };
 
-  const saveUpdate = () => {
+  const saveUpdate = async () => {
     if (!title.trim() || !body.trim()) return;
-    const now = Date.now();
-
-    if (editingId === "new") {
-      void saveItems([{
-        id: `update-${now}-${Math.random().toString(36).slice(2, 8)}`,
-        title: title.trim(),
-        body: body.trim(),
-        createdAt: now,
-        updatedAt: now,
-      }, ...updates]);
-    } else if (editingId) {
-      void saveItems(updates.map((entry) => entry.id === editingId
-        ? { ...entry, title: title.trim(), body: body.trim(), updatedAt: now }
-        : entry));
-    }
-
-    closeEditor();
-  };
-
-  const deleteUpdate = (id: string) => {
-    if (window.confirm("Delete this update? This cannot be undone.")) {
-      void saveItems(updates.filter((entry) => entry.id !== id));
-      if (editingId === id) closeEditor();
-    }
+    const ok = await addItem({ title: title.trim(), body: body.trim() } as Omit<UpdateEntry, "id" | "createdAt" | "updatedAt">);
+    if (ok) closeEditor();
   };
 
   return (
@@ -95,7 +66,7 @@ export default function Updates() {
             Keep a running record of what you are building, learning, deciding, and changing.
           </p>
         </div>
-        {isAdmin ? <div className="flex gap-2 self-start"><Button onClick={startNew} className="gap-2"><Plus className="h-4 w-4" /> Write an update</Button><Button variant="outline" onClick={logout}>Log out</Button></div> : <form className="flex gap-2 self-start" onSubmit={async (event) => { event.preventDefault(); const ok = await login(password); if (ok) setPassword(""); }}><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Admin password" aria-label="Admin password" /><Button type="submit">Admin login</Button></form>}
+        <Button onClick={startNew} className="gap-2 self-start"><Plus className="h-4 w-4" /> Add an update</Button>
       </div>
 
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
@@ -111,7 +82,7 @@ export default function Updates() {
           <CardContent className="space-y-4 p-5 md:p-7">
             <div className="flex items-center justify-between gap-4">
               <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                {editingId === "new" ? "New update" : "Edit update"}
+                Add a public update
               </p>
               <Button variant="ghost" size="icon" onClick={closeEditor} aria-label="Close editor">
                 <X className="h-5 w-5" />
@@ -136,7 +107,7 @@ export default function Updates() {
           <p className="mx-auto mt-2 max-w-md font-mono text-sm text-muted-foreground">
             {query ? "Try another search term." : "Write your first update to keep track of progress, ideas, decisions, and lessons."}
           </p>
-          {!query && isAdmin && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write your first update</Button>}
+          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write the first update</Button>}
         </div>
       ) : (
         <div className="space-y-4">
@@ -151,14 +122,7 @@ export default function Updates() {
                     </p>
                     <h2 className="text-2xl font-black tracking-tight">{entry.title}</h2>
                   </div>
-                  {isAdmin && <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => startEdit(entry)} aria-label="Edit update">
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteUpdate(entry.id)} aria-label="Delete update">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>}
+
                 </div>
                 <p className="whitespace-pre-wrap text-sm leading-7 text-foreground/80">{entry.body}</p>
               </CardContent>
@@ -168,7 +132,7 @@ export default function Updates() {
       )}
 
       <p className="mt-10 border-t border-foreground/20 pt-4 font-mono text-xs text-muted-foreground">
-        Public project log · shared across devices
+        Anyone can contribute · shared across devices
       </p>
     </div>
   );
