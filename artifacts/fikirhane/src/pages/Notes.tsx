@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
-import { NotebookPen, Plus, Search, Pencil, Trash2, X, Save, Pin } from "lucide-react";
+import { NotebookPen, Plus, Search, X, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,9 +23,8 @@ function formatDate(timestamp: number) {
 }
 
 export default function Notes() {
-  const { items: notes, isAdmin, loading, login, logout, saveItems, error } = usePublicContent<Note>("notes");
+  const { items: notes, loading, addItem, error } = usePublicContent<Note>("notes");
   const [query, setQuery] = useState("");
-  const [password, setPassword] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -44,49 +43,20 @@ export default function Notes() {
     setBody("");
   };
 
-  const startEdit = (note: Note) => {
-    setEditingId(note.id);
-    setTitle(note.title);
-    setBody(note.body);
-  };
-
   const cancelEdit = () => {
     setEditingId(null);
     setTitle("");
     setBody("");
   };
 
-  const saveNote = () => {
+  const saveNote = async () => {
     if (!title.trim() && !body.trim()) return;
-    const now = Date.now();
-    if (editingId === "new") {
-      void saveItems([{
-        id: `note-${now}-${Math.random().toString(36).slice(2, 8)}`,
-        title: title.trim() || "Untitled note",
-        body: body.trim(),
-        pinned: false,
-        createdAt: now,
-        updatedAt: now,
-      }, ...notes]);
-    } else if (editingId) {
-      void saveItems(notes.map((note) => note.id === editingId
-        ? { ...note, title: title.trim() || "Untitled note", body: body.trim(), updatedAt: now }
-        : note));
-    }
-    cancelEdit();
-  };
-
-  const deleteNote = (id: string) => {
-    if (window.confirm("Delete this note? This cannot be undone.")) {
-      void saveItems(notes.filter((note) => note.id !== id));
-      if (editingId === id) cancelEdit();
-    }
-  };
-
-  const togglePin = (id: string) => {
-    void saveItems(notes.map((note) => note.id === id
-      ? { ...note, pinned: !note.pinned, updatedAt: Date.now() }
-      : note));
+    const ok = await addItem({
+      title: title.trim() || "Untitled note",
+      body: body.trim(),
+      pinned: false,
+    } as Omit<Note, "id" | "createdAt" | "updatedAt">);
+    if (ok) cancelEdit();
   };
 
   return (
@@ -101,7 +71,7 @@ export default function Notes() {
             Catch ideas before they disappear. Draft thoughts, questions, decisions, and things to explore.
           </p>
         </div>
-        {isAdmin ? <div className="flex gap-2 self-start"><Button onClick={startNew} className="gap-2"><Plus className="h-4 w-4" /> New note</Button><Button variant="outline" onClick={logout}>Log out</Button></div> : <form className="flex gap-2 self-start" onSubmit={async (event) => { event.preventDefault(); const ok = await login(password); if (ok) setPassword(""); }}><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Admin password" aria-label="Admin password" /><Button type="submit">Admin login</Button></form>}
+        <Button onClick={startNew} className="gap-2 self-start"><Plus className="h-4 w-4" /> Add a note</Button>
       </div>
 
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
@@ -117,7 +87,7 @@ export default function Notes() {
           <CardContent className="space-y-4 p-5 md:p-7">
             <div className="flex items-center justify-between gap-4">
               <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                {editingId === "new" ? "New note" : "Edit note"}
+                Add a public note
               </p>
               <Button variant="ghost" size="icon" onClick={cancelEdit} aria-label="Close editor"><X className="h-5 w-5" /></Button>
             </div>
@@ -138,7 +108,7 @@ export default function Notes() {
           <p className="mx-auto mt-3 max-w-md font-mono text-sm text-muted-foreground">
             {query ? "Try a different search." : "Start with a rough thought. It doesn't need to be perfect or fully formed."}
           </p>
-          {!query && isAdmin && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write your first note</Button>}
+          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write the first note</Button>}
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,17 +117,12 @@ export default function Notes() {
               <CardContent className="flex flex-1 flex-col p-5">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <h2 className="break-words text-xl font-black normal-case tracking-tight">{note.title}</h2>
-                  {isAdmin && <button onClick={() => togglePin(note.id)} className={note.pinned ? "text-primary" : "text-muted-foreground hover:text-primary"} aria-label={note.pinned ? "Unpin note" : "Pin note"}>
-                    <Pin className="h-4 w-4" />
-                  </button>}
+
                 </div>
                 <p className="mb-6 flex-1 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-muted-foreground">{note.body}</p>
                 <div className="flex items-center justify-between gap-3 border-t border-foreground/20 pt-4">
                   <span className="font-mono text-[10px] text-muted-foreground">{formatDate(note.updatedAt)}</span>
-                  {isAdmin && <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => startEdit(note)} aria-label="Edit note"><Pencil className="h-4 w-4" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => deleteNote(note.id)} aria-label="Delete note"><Trash2 className="h-4 w-4" /></Button>
-                  </div>}
+
                 </div>
               </CardContent>
             </Card>
@@ -165,7 +130,7 @@ export default function Notes() {
         </div>
       )}
       <p className="mt-10 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-        Public notes · shared across devices
+        Anyone can contribute · shared across devices
       </p>
     </div>
   );
