@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { usePublicContent } from "@/lib/usePublicContent";
 import { Radio, Plus, Pencil, Trash2, X, Search, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,17 +14,6 @@ type UpdateEntry = {
   updatedAt: number;
 };
 
-const STORAGE_KEY = "wise-owl-updates-v1";
-
-function readUpdates(): UpdateEntry[] {
-  try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return value ? JSON.parse(value) as UpdateEntry[] : [];
-  } catch {
-    return [];
-  }
-}
-
 function formatDate(timestamp: number) {
   return new Intl.DateTimeFormat("en", {
     dateStyle: "long",
@@ -32,15 +22,13 @@ function formatDate(timestamp: number) {
 }
 
 export default function Updates() {
-  const [updates, setUpdates] = useState<UpdateEntry[]>(readUpdates);
+  const { items: updates, isAdmin, loading, login, logout, saveItems, error } = usePublicContent<UpdateEntry>("updates");
   const [query, setQuery] = useState("");
+  const [password, setPassword] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updates));
-  }, [updates]);
 
   const visibleUpdates = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -72,15 +60,15 @@ export default function Updates() {
     const now = Date.now();
 
     if (editingId === "new") {
-      setUpdates((current) => [{
+      void saveItems([{
         id: `update-${now}-${Math.random().toString(36).slice(2, 8)}`,
         title: title.trim(),
         body: body.trim(),
         createdAt: now,
         updatedAt: now,
-      }, ...current]);
+      }, ...updates]);
     } else if (editingId) {
-      setUpdates((current) => current.map((entry) => entry.id === editingId
+      void saveItems(updates.map((entry) => entry.id === editingId
         ? { ...entry, title: title.trim(), body: body.trim(), updatedAt: now }
         : entry));
     }
@@ -90,7 +78,7 @@ export default function Updates() {
 
   const deleteUpdate = (id: string) => {
     if (window.confirm("Delete this update? This cannot be undone.")) {
-      setUpdates((current) => current.filter((entry) => entry.id !== id));
+      void saveItems(updates.filter((entry) => entry.id !== id));
       if (editingId === id) closeEditor();
     }
   };
@@ -107,11 +95,10 @@ export default function Updates() {
             Keep a running record of what you are building, learning, deciding, and changing.
           </p>
         </div>
-        <Button onClick={startNew} className="gap-2 self-start">
-          <Plus className="h-4 w-4" /> Write an update
-        </Button>
+        {isAdmin ? <div className="flex gap-2 self-start"><Button onClick={startNew} className="gap-2"><Plus className="h-4 w-4" /> Write an update</Button><Button variant="outline" onClick={logout}>Log out</Button></div> : <form className="flex gap-2 self-start" onSubmit={async (event) => { event.preventDefault(); const ok = await login(password); if (ok) setPassword(""); }}><Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Admin password" aria-label="Admin password" /><Button type="submit">Admin login</Button></form>}
       </div>
 
+      {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mb-8 max-w-xl">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -142,14 +129,14 @@ export default function Updates() {
         </Card>
       )}
 
-      {visibleUpdates.length === 0 ? (
+      {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading updates…</p> : visibleUpdates.length === 0 ? (
         <div className="border-2 border-dashed border-foreground/30 px-6 py-16 text-center">
           <CalendarDays className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
           <h2 className="text-2xl font-black">{query ? "No matching updates" : "Your project story starts here."}</h2>
           <p className="mx-auto mt-2 max-w-md font-mono text-sm text-muted-foreground">
             {query ? "Try another search term." : "Write your first update to keep track of progress, ideas, decisions, and lessons."}
           </p>
-          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write your first update</Button>}
+          {!query && isAdmin && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write your first update</Button>}
         </div>
       ) : (
         <div className="space-y-4">
@@ -164,14 +151,14 @@ export default function Updates() {
                     </p>
                     <h2 className="text-2xl font-black tracking-tight">{entry.title}</h2>
                   </div>
-                  <div className="flex gap-1">
+                  {isAdmin && <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={() => startEdit(entry)} aria-label="Edit update">
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => deleteUpdate(entry.id)} aria-label="Delete update">
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                  </div>
+                  </div>}
                 </div>
                 <p className="whitespace-pre-wrap text-sm leading-7 text-foreground/80">{entry.body}</p>
               </CardContent>
@@ -181,7 +168,7 @@ export default function Updates() {
       )}
 
       <p className="mt-10 border-t border-foreground/20 pt-4 font-mono text-xs text-muted-foreground">
-        Updates are currently saved in this browser on this device.
+        Public project log · shared across devices
       </p>
     </div>
   );
