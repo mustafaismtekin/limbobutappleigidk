@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
-import { NotebookPen, Plus, Search, X, Save } from "lucide-react";
+import { Plus, Search, X, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -90,11 +90,7 @@ export default function Notes() {
       {editingId && (
         <Card className="mb-10">
           <CardContent className="space-y-4 p-5 md:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                
-              </p>
-              <Button variant="ghost" size="icon" onClick={cancelEdit} aria-label="Close editor"><X className="h-5 w-5" /></Button>
+            <div className="flex items-center justify-between gap-4"><Button variant="ghost" size="icon" onClick={cancelEdit} aria-label="Close editor"><X className="h-5 w-5" /></Button>
             </div>
             <Input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="" className="text-lg font-bold" />
             <Textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="" className="min-h-48 resize-y font-mono leading-relaxed" />
@@ -106,28 +102,15 @@ export default function Notes() {
         </Card>
       )}
 
-      {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading notes…</p> : visibleNotes.length === 0 ? (
-        <div className="border-2 border-dashed border-foreground/40 px-6 py-20 text-center">
-          <NotebookPen className="mx-auto mb-5 h-10 w-10 text-primary" />
-          <h2 className="text-2xl font-black uppercase">{query ? "No matching notes" : "A blank page"}</h2>
-          <p className="mx-auto mt-3 max-w-md font-mono text-sm text-muted-foreground">
-            {query ? "Try a different search." : ""}
-          </p>
-          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> </Button>}
-        </div>
-      ) : (
+      {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading notes…</p> : visibleNotes.length === 0 ? null : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleNotes.map((note) => (
             <Card key={note.id} className="flex min-h-56 flex-col">
               <CardContent className="flex flex-1 flex-col p-5">
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <h2 className="break-words text-xl font-black normal-case tracking-tight">{note.title}</h2>
-
-                </div>
+                <h2 className="mb-4 break-words text-xl font-black normal-case tracking-tight">{note.title}</h2>
                 <p className="mb-6 flex-1 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-muted-foreground">{note.body}</p>
                 <div className="flex items-center justify-between gap-3 border-t border-foreground/20 pt-4">
                   <span className="font-mono text-[10px] text-muted-foreground">{formatDate(note.updatedAt)}</span>
-
                 </div>
               </CardContent>
             </Card>
