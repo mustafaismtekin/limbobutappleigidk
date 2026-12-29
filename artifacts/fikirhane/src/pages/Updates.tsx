@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
-import { Radio, Plus, X, Search, CalendarDays } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,11 +85,7 @@ export default function Updates() {
       {editingId && (
         <Card className="mb-10">
           <CardContent className="space-y-4 p-5 md:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                
-              </p>
-              <Button variant="ghost" size="icon" onClick={closeEditor} aria-label="Close editor">
+            <div className="flex items-center justify-between gap-4"><Button variant="ghost" size="icon" onClick={closeEditor} aria-label="Close editor">
                 <X className="h-5 w-5" />
               </Button>
             </div>
@@ -105,30 +101,16 @@ export default function Updates() {
         </Card>
       )}
 
-      {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading updates…</p> : visibleUpdates.length === 0 ? (
-        <div className="border-2 border-dashed border-foreground/30 px-6 py-16 text-center">
-          <CalendarDays className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
-          <h2 className="text-2xl font-black">{query ? "No matching updates" : "Your project story starts here."}</h2>
-          <p className="mx-auto mt-2 max-w-md font-mono text-sm text-muted-foreground">
-            {query ? "Try another search term." : ""}
-          </p>
-          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> </Button>}
-        </div>
-      ) : (
+      {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading updates…</p> : visibleUpdates.length === 0 ? null : (
         <div className="space-y-4">
           {visibleUpdates.map((entry) => (
             <Card key={entry.id}>
               <CardContent className="p-5 md:p-7">
-                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {formatDate(entry.createdAt)}
-                      {entry.updatedAt !== entry.createdAt && " · Edited"}
-                    </p>
-                    <h2 className="text-2xl font-black tracking-tight">{entry.title}</h2>
-                  </div>
-
-                </div>
+                <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {formatDate(entry.createdAt)}
+                  {entry.updatedAt !== entry.createdAt && " · Edited"}
+                </p>
+                <h2 className="mb-4 text-2xl font-black tracking-tight">{entry.title}</h2>
                 <p className="whitespace-pre-wrap text-sm leading-7 text-foreground/80">{entry.body}</p>
               </CardContent>
             </Card>
