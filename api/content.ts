@@ -1,6 +1,8 @@
 import { list, put } from "@vercel/blob";
 
 type Content = { notes: any[]; updates: any[] };
+declare const fetch: (url: string, init?: { cache?: string }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+declare const console: { error(...values: unknown[]): void };
 const DATA_PATH = "wise-owl/content.json";
 
 async function readContent(): Promise<Content> {
@@ -42,6 +44,7 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: "Title or text is empty or too long." });
     }
 
+    const kind = body.type as "notes" | "updates";
     const current = await readContent();
     const now = Date.now();
     const entry = {
@@ -50,9 +53,9 @@ export default async function handler(req: any, res: any) {
       body: text,
       createdAt: now,
       updatedAt: now,
-      ...(body.type === "notes" ? { pinned: false } : {}),
+      ...(kind === "notes" ? { pinned: false } : {}),
     };
-    await saveContent({ ...current, [body.type]: [entry, ...current[body.type]] });
+    await saveContent({ ...current, [kind]: [entry, ...current[kind]] });
     return res.status(201).json({ item: entry });
   } catch (error) {
     console.error("Content API error:", error);
