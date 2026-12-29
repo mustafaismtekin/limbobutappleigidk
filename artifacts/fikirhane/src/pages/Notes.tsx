@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
 import { NotebookPen, Plus, Search, X, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,22 @@ export default function Notes() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [notice, setNotice] = useState(false);
+
+  useEffect(() => {
+    const checkBottom = () => setShowAdd(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24);
+    window.addEventListener("scroll", checkBottom, { passive: true });
+    checkBottom();
+    return () => window.removeEventListener("scroll", checkBottom);
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
 
 
   const visibleNotes = useMemo(() => {
@@ -56,29 +72,18 @@ export default function Notes() {
       body: body.trim(),
       pinned: false,
     } as Omit<Note, "id" | "createdAt" | "updatedAt">);
-    if (ok) cancelEdit();
+    if (ok) { cancelEdit(); setNotice(true); }
   };
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-12 md:py-16">
-      <div className="mb-10 flex flex-col gap-6 border-b-4 border-foreground pb-8 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mb-3 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-primary">
-            <NotebookPen className="h-4 w-4" /> Public notebook
-          </p>
-          <h1 className="text-5xl font-black tracking-tight md:text-7xl">Notes<span className="text-primary">.</span></h1>
-          <p className="mt-4 max-w-xl font-mono text-sm text-muted-foreground">
-            Catch ideas before they disappear. Draft thoughts, questions, decisions, and things to explore.
-          </p>
-        </div>
-        <Button onClick={startNew} className="gap-2 self-start"><Plus className="h-4 w-4" /> Add a note</Button>
-      </div>
+      <div className="mb-10 border-b-4 border-foreground pb-8"><h1 className="text-5xl font-normal tracking-tight md:text-7xl" style={{ fontFamily: "Georgia, serif", color: "#a33b32", textTransform: "none" }}>Notes</h1></div>
 
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mb-8 max-w-xl">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your notes..." className="pl-11" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="" className="pl-11" />
         </div>
       </div>
 
@@ -87,12 +92,12 @@ export default function Notes() {
           <CardContent className="space-y-4 p-5 md:p-7">
             <div className="flex items-center justify-between gap-4">
               <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                Add a public note
+                
               </p>
               <Button variant="ghost" size="icon" onClick={cancelEdit} aria-label="Close editor"><X className="h-5 w-5" /></Button>
             </div>
-            <Input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Give this note a title..." className="text-lg font-bold" />
-            <Textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="What's on your mind? Write freely..." className="min-h-48 resize-y font-mono leading-relaxed" />
+            <Input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="" className="text-lg font-bold" />
+            <Textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="" className="min-h-48 resize-y font-mono leading-relaxed" />
             <div className="flex flex-wrap justify-end gap-3">
               <Button variant="outline" onClick={cancelEdit}>Cancel</Button>
               <Button onClick={saveNote} disabled={!title.trim() && !body.trim()} className="gap-2"><Save className="h-4 w-4" /> Save note</Button>
@@ -106,9 +111,9 @@ export default function Notes() {
           <NotebookPen className="mx-auto mb-5 h-10 w-10 text-primary" />
           <h2 className="text-2xl font-black uppercase">{query ? "No matching notes" : "A blank page"}</h2>
           <p className="mx-auto mt-3 max-w-md font-mono text-sm text-muted-foreground">
-            {query ? "Try a different search." : "Start with a rough thought. It doesn't need to be perfect or fully formed."}
+            {query ? "Try a different search." : ""}
           </p>
-          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> Write the first note</Button>}
+          {!query && <Button onClick={startNew} className="mt-6 gap-2"><Plus className="h-4 w-4" /> </Button>}
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -129,9 +134,8 @@ export default function Notes() {
           ))}
         </div>
       )}
-      <p className="mt-10 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-        Anyone can contribute · shared across devices
-      </p>
+      {notice && <div role="status" className="fixed right-5 top-5 z-50 rounded-full bg-red-600 px-4 py-2 font-mono text-xs font-bold text-white shadow-lg">NEW NOTE</div>}
+      {showAdd && !editingId && <Button onClick={startNew} size="icon" aria-label="Add note" className="fixed bottom-6 left-6 z-40 h-14 w-14 rounded-full bg-[#a33b32] text-white shadow-xl hover:bg-[#862e27]"><Plus className="h-6 w-6" /></Button>}
     </div>
   );
 }
