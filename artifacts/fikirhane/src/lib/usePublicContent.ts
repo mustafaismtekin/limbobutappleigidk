@@ -33,5 +33,22 @@ export function usePublicContent<T>(kind: ContentKind) {
       return false;
     }
   }, [kind]);
-  return { items, loading, addItem, error, refresh };
+  const deleteItem = useCallback(async (id: string) => {
+    setError("");
+    try {
+      const response = await fetch("/api/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", type: kind, id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete the note.");
+      setItems((current) => current.filter((item) => (item as { id: string }).id !== id));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the note.");
+      return false;
+    }
+  }, [kind]);
+  return { items, loading, addItem, deleteItem, error, refresh };
 }
