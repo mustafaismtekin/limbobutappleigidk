@@ -31,8 +31,17 @@ export default async function handler(req: any, res: any) {
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
-    if (body.action !== "add" || (body.type !== "notes" && body.type !== "updates")) {
+    if ((body.type !== "notes" && body.type !== "updates") || (body.action !== "add" && body.action !== "delete")) {
       return res.status(400).json({ error: "Invalid request." });
+    }
+    const kind = body.type as "notes" | "updates";
+    if (body.action === "delete") {
+      if (typeof body.id !== "string" || !body.id) return res.status(400).json({ error: "A note ID is required." });
+      const current = await readContent();
+      const exists = current[kind].some((entry: any) => entry.id === body.id);
+      if (!exists) return res.status(404).json({ error: "Note not found." });
+      await saveContent({ ...current, [kind]: current[kind].filter((entry: any) => entry.id !== body.id) });
+      return res.status(200).json({ deleted: true });
     }
     const item = body.item;
     if (!item || typeof item !== "object" || typeof item.title !== "string" || typeof item.body !== "string") {
@@ -44,7 +53,6 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: "Title or text is empty or too long." });
     }
 
-    const kind = body.type as "notes" | "updates";
     const current = await readContent();
     const now = Date.now();
     const entry = {
