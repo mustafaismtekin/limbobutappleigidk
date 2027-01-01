@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePublicContent } from "@/lib/usePublicContent";
 import { Plus, Search, X, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,13 +23,17 @@ function formatDate(timestamp: number) {
 }
 
 export default function Notes() {
-  const { items: notes, loading, addItem, error } = usePublicContent<Note>("notes");
+  const { items: notes, loading, addItem, deleteItem, error } = usePublicContent<Note>("notes");
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [tapProgress, setTapProgress] = useState<{ id: string; count: number } | null>(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapTarget = useRef<string | null>(null);
+  const tapCount = useRef(0);
 
   useEffect(() => {
     const checkBottom = () => setShowAdd(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24);
@@ -65,7 +69,7 @@ export default function Notes() {
     setBody("");
   };
 
-  const saveNote = async () => {
+  const handleNoteTap = async (id: string) => {\n    if (tapTarget.current !== id) { tapTarget.current = id; tapCount.current = 0; }\n    tapCount.current += 1;\n    const count = tapCount.current;\n    setTapProgress({ id, count });\n    if (tapTimer.current) clearTimeout(tapTimer.current);\n    if (count >= 10) {\n      if (tapTimer.current) clearTimeout(tapTimer.current);\n      tapTimer.current = null;\n      tapTarget.current = null;\n      tapCount.current = 0;\n      setTapProgress(null);\n      await deleteItem(id);\n      return;\n    }\n    tapTimer.current = setTimeout(() => {\n      tapTarget.current = null;\n      tapCount.current = 0;\n      setTapProgress(null);\n      tapTimer.current = null;\n    }, 1000);\n  };\n\n  const saveNote = async () => {
     if (!title.trim() && !body.trim()) return;
     const ok = await addItem({
       title: title.trim() || "Untitled note",
@@ -105,9 +109,9 @@ export default function Notes() {
       {loading ? <p className="py-12 text-center font-mono text-sm text-muted-foreground">Loading notes…</p> : visibleNotes.length === 0 ? null : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleNotes.map((note) => (
-            <Card key={note.id} className="flex min-h-56 flex-col">
+            <Card key={note.id} onClick={() => void handleNoteTap(note.id)} className="flex min-h-56 cursor-pointer flex-col select-none" role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void handleNoteTap(note.id); } }}>
               <CardContent className="flex flex-1 flex-col p-5">
-                <h2 className="mb-4 break-words text-xl font-black normal-case tracking-tight">{note.title}</h2>
+                <h2 className="mb-4 break-words text-xl font-black normal-case tracking-tight">{note.title}</h2>\n                {tapProgress?.id === note.id && <span className="mb-3 font-mono text-xs font-bold text-[#a33b32]">{tapProgress.count}/10</span>}
                 <p className="mb-6 flex-1 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-muted-foreground">{note.body}</p>
                 <div className="flex items-center justify-between gap-3 border-t border-foreground/20 pt-4">
                   <span className="font-mono text-[10px] text-muted-foreground">{formatDate(note.updatedAt)}</span>
